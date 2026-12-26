@@ -29,7 +29,7 @@ button{width:100%;height:50px;margin-top:12px;border:0;border-radius:8px;backgro
     const html = new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: all.subarray(0, 12) }, key, all.subarray(12)));
     const x = s => s.replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'), svg = `<svg xmlns="http://www.w3.org/2000/svg" width="360" height="210"><text x="180" y="110" text-anchor="middle" transform="rotate(-20 180 105)" font-family="Tahoma,sans-serif" font-size="19" font-weight="700" fill="#fff" fill-opacity=".2" stroke="#000" stroke-opacity=".13" stroke-width=".7">نسخة ${x(r.name)}</text></svg>`;
     const mark = `<div aria-hidden="true" style="position:fixed;inset:0;z-index:2147483000;pointer-events:none;background:url(&quot;data:image/svg+xml,${encodeURIComponent(svg).replace(/'/g, '%27')}&quot;)"></div>`, i = html.lastIndexOf('</body>');
-    document.open(); document.write(html.slice(0, i) + mark + html.slice(i)); document.close();
+    document.open(); document.write(r.mark === false ? html : html.slice(0, i) + mark + html.slice(i)); document.close();
   }
   const fail = e => { say(SAY[e] || 'حدث خطأ. حدّث الصفحة وحاول مرة ثانية.'); $('#f').hidden = false; };
   let d;
