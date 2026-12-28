@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>إدارة رموز المحطة</title><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<style>
+*{box-sizing:border-box;margin:0}body{background:#eef2f3;color:#17222b;font:16px/1.65 'IBM Plex Sans Arabic','Segoe UI',Tahoma,sans-serif;padding:20px 14px 60px}main{width:min(760px,100%);margin:auto}h1{font-size:24px;color:#163f69}[hidden]{display:none!important}
+input{height:46px;border:1.5px solid #b8c4c9;border-radius:8px;padding:0 12px;font:inherit;width:100%;background:#fff}input:focus{outline:3px solid #9cc0e4;border-color:#163f69}button{height:42px;padding:0 14px;border:0;border-radius:8px;font:600 15px/1 'IBM Plex Sans Arabic','Segoe UI',Tahoma,sans-serif;background:#dde5e8;color:#17222b;cursor:pointer}button:focus-visible{outline:3px solid #9cc0e4}button.p{background:#163f69;color:#fff}button.d{color:#b3230a}button:disabled{opacity:.5}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px}.add{display:flex;gap:8px;margin:18px 0 6px}.add button{white-space:nowrap}#m{min-height:1.65em;font-weight:600;color:#b3230a}#m.ok{color:#1e7a3c}
+.card{background:#fff;border-radius:10px;padding:14px 16px;margin-top:12px}.card h2{font-size:19px}.card .top{margin-bottom:4px}.card>small{display:block;color:#4c5a63;font-size:14px;margin-bottom:8px}.c{border-top:1px solid #e1e7ea;padding:11px 0;display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:center}.c b{font:700 20px/1.3 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.07em;direction:ltr;unicode-bidi:isolate}.c small{color:#4c5a63;font-size:14px;grid-column:1/-1}.st{font-size:14px;font-weight:600}.st.n{color:#8a5a00}.st.u{color:#1e7a3c}.st.r{color:#b3230a}.c .a{display:flex;gap:6px;grid-column:1/-1;flex-wrap:wrap}.off b{text-decoration:line-through;opacity:.55}
+form.l{width:min(380px,100%);background:#fff;border-radius:10px;padding:22px;margin:24px auto;display:grid;gap:10px}label{font-weight:600}.e{color:#4c5a63;margin-top:22px;text-align:center}
+</style></head><body><main>
+<form class="l" id="lg" hidden><h1 id="lt"></h1><p id="lp" style="color:#4c5a63"></p><input type="text" name="username" value="admin" autocomplete="username" hidden><label for="p1">كلمة المرور</label><input id="p1" type="password" minlength="8" maxlength="200" required><div id="w2" hidden style="display:grid;gap:10px"><label for="p2">أعد كتابتها</label><input id="p2" type="password" autocomplete="new-password" maxlength="200"></div><button class="p">دخول</button></form>
+<section id="ad" hidden><div class="top"><h1>إدارة رموز المحطة</h1><button id="lo">خروج</button></div><p style="color:#4c5a63">كل رمز يعمل على جهاز واحد. للجهاز الثاني اضغط «إضافة جهاز».</p><form class="add" id="af"><input id="nm" placeholder="اسم الشخص، مثلاً يوسف" aria-label="اسم الشخص" maxlength="60" required><button class="p">إضافة شخص</button></form><div id="ls"></div></section>
+<p id="m" role="status"></p></main>
+<script>
+(() => {
+  const API = 'https://snghdozvovcgjwkaceky.supabase.co/functions/v1/plant', $ = q => document.querySelector(q), LINK = new URL('./', location.href.split('#')[0]).href;
+  const SAY = { password: 'كلمة المرور غير صحيحة.', setup: 'رابط الإعداد انتهى أو استُعمل من قبل.', short: 'كلمة المرور قصيرة: 8 أحرف على الأقل.', slow: 'محاولات كثيرة. انتظر نصف ساعة.', net: 'لا يوجد اتصال بالخدمة.', auth: 'انتهت الجلسة. ادخل من جديد.' };
+  let tok = null, busy = false; try { tok = localStorage.getItem('t'); } catch (e) { } const setup = null;
+  const keep = t => { tok = t; try { t ? localStorage.setItem('t', t) : localStorage.removeItem('t'); } catch (e) { } }, say = (t, ok) => { $('#m').textContent = t || ''; $('#m').className = ok ? 'ok' : ''; };
+  async function api(b) { try { return await (await fetch(API, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token: tok, ...b }) })).json(); } catch (e) { return { error: 'net' }; } }
+  const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }, when = s => new Date(s).toLocaleString('ar-IQ', { dateStyle: 'medium', timeStyle: 'short' });
+  const show4 = c => c.slice(0, 5) + '-' + c.slice(5);
+  function gate() { $('#ad').hidden = true; $('#lg').hidden = false; $('#lt').textContent = setup ? 'أول دخول' : 'إدارة رموز المحطة'; $('#lp').textContent = setup ? 'اختر كلمة مرور لصفحة الإدارة. لا تعطها لأحد.' : 'هذه الصفحة لصاحب المحطة فقط.'; $('#w2').hidden = !setup; $('#p2').required = !!setup; $('#p1').autocomplete = setup ? 'new-password' : 'current-password'; }
+  async function act(b, ok) { if (busy) return; busy = true; const r = await api(b); busy = false; if (r.error === 'auth') { keep(null); gate(); return say(SAY.auth); } if (r.error) return say(SAY[r.error] || 'حدث خطأ. حاول مرة ثانية.'); if (r.people) { draw(r.people); } say(ok, 1); return r; }
+  const copy = async (t, m) => { try { await navigator.clipboard.writeText(t); } catch (e) { const a = el('textarea'); a.value = t; document.body.append(a); a.select(); document.execCommand('copy'); a.remove(); } say(m, 1); };
+  function draw(P) {
+    $('#lg').hidden = true; $('#ad').hidden = false; const L = $('#ls'); L.textContent = ''; if (!P.length) return L.append(el('p', 'e', 'لا يوجد أشخاص بعد. اكتب اسماً فوق ليتولد رمزه.'));
+    for (const p of P) {
+      const k = el('article', 'card'), t = el('div', 'top'), bs = el('div'); bs.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap'; t.append(el('h2', '', p.name), bs); const ad = el('button', '', 'إضافة جهاز'), rm = el('button', 'd', 'حذف'); bs.append(ad, rm); k.append(t);
+      ad.onclick = () => act({ action: 'device', id: p.id }, 'تولّد رمز جديد باسم ' + p.name); rm.onclick = () => confirm('حذف ' + p.name + ' وكل أجهزته؟ لن يقدر يفتح المحطة بعدها.') && act({ action: 'remove', id: p.id }, 'تم حذف ' + p.name);
+      p.codes.sort((a, b) => a.created_at < b.created_at ? -1 : 1).forEach((c, i) => {
+        const r = el('div', 'c' + (c.revoked ? ' off' : '')), s = c.revoked ? ['r', 'موقوف'] : c.used_at ? ['u', 'مرتبط بجهاز'] : ['n', 'لم يُستعمل بعد']; r.append(el('b', '', show4(c.code)), el('span', 'st ' + s[0], s[1]));
+        r.append(el('small', '', c.used_at ? `الجهاز ${i + 1}: ${c.device || 'غير معروف'}. آخر فتح ${when(c.last_open || c.used_at)}. عدد المرات ${c.opens}.` : `الجهاز ${i + 1}: بانتظار أول دخول.`));
+        const a = el('div', 'a'); if (!c.used_at && !c.revoked) { const y = el('button', '', 'نسخ الرسالة'); y.onclick = () => copy(`هذا رابط محطة التوربين البخاري:\n${LINK}\n\nرمزك: ${show4(c.code)}\nالرمز يعمل على جهاز واحد فقط، فافتحه من الجهاز الذي تريد استعماله.`, 'نُسخت الرسالة. أرسلها إلى ' + p.name); a.append(y); }
+        const v = el('button', c.revoked ? '' : 'd', c.revoked ? 'إعادة تفعيل' : 'إيقاف'); v.onclick = () => act({ action: 'revoke', id: c.id, on: !c.revoked }, c.revoked ? 'تم التفعيل' : 'تم الإيقاف'); a.append(v); r.append(a); k.append(r);
+      }); L.append(k);
+    }
+  }
+  $('#lg').onsubmit = async e => { e.preventDefault(); const p = $('#p1').value; if (setup && p !== $('#p2').value) return say('كلمتا المرور غير متطابقتين.'); say('جاري الدخول…', 1); const r = await api(setup ? { action: 'setup', token: setup, password: p } : { action: 'login', password: p }); if (!r.token) return say(SAY[r.error] || 'حدث خطأ. حاول مرة ثانية.'); keep(r.token); $('#p1').value = $('#p2').value = ''; history.replaceState(null, '', location.pathname); act({ action: 'list' }, ''); };
+  $('#af').onsubmit = async e => { e.preventDefault(); const n = $('#nm').value.trim(); if (n && await act({ action: 'add', name: n }, 'تمت إضافة ' + n + ' وتولّد رمزه')) $('#nm').value = ''; };
+  $('#lo').onclick = async () => { await api({ action: 'logout' }); keep(null); location.replace(location.pathname); };
+  if (setup || !tok) gate(); else act({ action: 'list' }, '');
+})();
+</script></body></html>

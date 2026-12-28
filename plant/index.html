@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>محطة توربين بخاري متكاملة</title><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<style>
+*{box-sizing:border-box;margin:0}body{min-height:100dvh;display:grid;place-items:center;padding:20px;background:#10283b;color:#17222b;font:17px/1.7 'IBM Plex Sans Arabic','Segoe UI',Tahoma,sans-serif}
+main{width:min(400px,100%);background:#fff;border-radius:12px;padding:26px 24px}h1{font-size:23px;line-height:1.4;color:#163f69}p{color:#4c5a63;margin-top:4px}
+label{display:block;font-weight:600;margin:18px 0 6px}input{width:100%;height:54px;border:2px solid #c6d0d4;border-radius:8px;font:700 22px/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.12em;text-align:center;direction:ltr;text-transform:uppercase}input:focus{outline:3px solid #9cc0e4;border-color:#163f69}
+button{width:100%;height:50px;margin-top:12px;border:0;border-radius:8px;background:#163f69;color:#fff;font:600 17px/1 inherit;font-family:inherit;cursor:pointer}button:disabled{opacity:.55}button:focus-visible{outline:3px solid #9cc0e4}
+#m{min-height:1.7em;margin-top:12px;color:#b3230a;font-weight:600}#m.ok{color:#4c5a63;font-weight:400}#b{height:6px;border-radius:3px;background:#e3e9eb;overflow:hidden;margin-top:10px;visibility:hidden}#b i{display:block;height:100%;width:0;background:#163f69}
+</style></head><body><main><h1>محطة توربين بخاري متكاملة</h1>
+<form id="f" hidden><label for="c">رمز الدخول</label><input id="c" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="14" required><button id="g">دخول</button></form>
+<div id="b"><i></i></div><p id="m" role="status" class="ok">جاري التحقق…</p></main>
+<script>
+(() => {
+  const API = 'https://snghdozvovcgjwkaceky.supabase.co/functions/v1/plant', $ = q => document.querySelector(q), enc = new TextEncoder();
+  const SAY = { unknown: 'الرمز غير صحيح. تأكد منه وحاول مرة ثانية.', used: 'هذا الرمز مستعمل على جهاز آخر. اطلب رمزاً جديداً لهذا الجهاز.', revoked: 'تم إيقاف هذا الجهاز. تواصل مع صاحب المحطة.', slow: 'محاولات كثيرة. انتظر نصف ساعة ثم حاول.', device: 'هذا الجهاز غير معروف. اطلب رمزاً جديداً.', nodeck: 'المحطة غير جاهزة بعد. حاول لاحقاً.', net: 'لا يوجد اتصال بالخدمة. تأكد من الإنترنت وحاول مرة ثانية.' };
+  const say = (t, ok) => { $('#m').textContent = t; $('#m').className = ok ? 'ok' : ''; }, hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+  const idb = (mode, f) => new Promise((ok, no) => { const o = indexedDB.open('plant', 1); o.onupgradeneeded = () => o.result.createObjectStore('d'); o.onerror = () => no(o.error); o.onsuccess = () => { const t = o.result.transaction('d', mode), r = f(t.objectStore('d')); t.oncomplete = () => { ok(r.result); o.result.close(); }; t.onerror = t.onabort = () => no(t.error); }; });
+  async function api(b) { let r; try { r = await fetch(API, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) }); return await r.json(); } catch (e) { return { error: 'net' }; } }
+  async function prove(priv, id) { const n = await api({ action: 'nonce' }); if (!n.nonce) return n; return { nonce: n.nonce, sig: hex(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, priv, enc.encode(n.nonce + '.' + id))) }; }
+  // this device's identity: a private key the browser never lets out
+  async function device() { let d = await idb('readonly', s => s.get('me')); if (!d) { const k = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign', 'verify']), j = await crypto.subtle.exportKey('jwk', k.publicKey); d = { priv: k.privateKey, pub: { kty: 'EC', crv: 'P-256', x: j.x, y: j.y } }; await idb('readwrite', s => s.put(d, 'me')); try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) { } } return d; }
+  const kind = () => { const u = navigator.userAgent, t = navigator.maxTouchPoints > 1; const os = /iPhone/.test(u) ? 'آيفون' : /iPad/.test(u) || /Macintosh/.test(u) && t ? 'آيباد' : /Android/.test(u) ? (/Mobile/.test(u) ? 'هاتف أندرويد' : 'تابلت أندرويد') : /Windows/.test(u) ? 'حاسبة ويندوز' : /Macintosh/.test(u) ? 'حاسبة ماك' : 'جهاز آخر'; return os + '، ' + (/Edg/.test(u) ? 'Edge' : /OPR/.test(u) ? 'Opera' : /Firefox|FxiOS/.test(u) ? 'Firefox' : /Chrome|CriOS/.test(u) ? 'Chrome' : /Safari/.test(u) ? 'Safari' : 'متصفح'); };
+  async function show(r) {
+    $('#f').hidden = true; say('جاري التحميل…', 1); $('#b').style.visibility = 'visible';
+    const q = await fetch('plant.bin?v=' + r.v); if (!q.ok) throw 0; const tot = +q.headers.get('content-length') || 8300000, rd = q.body.getReader(), parts = []; let n = 0;
+    for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); n += value.length; $('#b i').style.width = Math.min(100, n / tot * 100) + '%'; }
+    const all = new Uint8Array(n); let o = 0; for (const p of parts) { all.set(p, o); o += p.length; }
+    const key = await crypto.subtle.importKey('raw', new Uint8Array(r.key.match(/../g).map(x => parseInt(x, 16))), 'AES-GCM', false, ['decrypt']);
+    const raw = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: all.subarray(0, 12) }, key, all.subarray(12));
+    const html = await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+    document.open(); document.write(html); document.close();
+  }
+  const fail = e => { say(SAY[e] || 'حدث خطأ. حدّث الصفحة وحاول مرة ثانية.'); $('#f').hidden = false; };
+  let d;
+  (async () => {
+    if (!window.isSecureContext || !crypto.subtle || !window.indexedDB || !window.DecompressionStream) { say('هذا المتصفح لا يدعم فتح المحطة. افتحه من Chrome أو Safari محدّث.'); return; }
+    try { d = await device(); } catch (e) { say('المتصفح يمنع الحفظ. اخرج من التصفح الخفي وافتح الرابط من جديد.'); return; }
+    if (d.id) { const p = await prove(d.priv, d.id), r = p.sig ? await api({ action: 'open', id: d.id, ...p }) : p; if (r.ok) { try { return await show(r); } catch (e) { return fail('net'); } } return fail(r.error); }
+    say('', 1); $('#f').hidden = false; $('#c').focus();
+  })();
+  $('#f').onsubmit = async e => {
+    e.preventDefault(); const code = $('#c').value.toUpperCase().replace(/[^0-9A-Z]/g, ''); if (!code) return; $('#g').disabled = true; say('جاري التحقق…', 1);
+    try { const p = await prove(d.priv, code), r = p.sig ? await api({ action: 'redeem', code, pub: d.pub, device: kind(), ...p }) : p; if (r.ok) { d.id = r.id; await idb('readwrite', s => s.put(d, 'me')); await show(r); } else { if (r.id) { d.id = r.id; await idb('readwrite', s => s.put(d, 'me')); } fail(r.error); } } catch (x) { fail('net'); }
+    $('#g') && ($('#g').disabled = false);
+  };
+})();
+</script></body></html>
